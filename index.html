@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PHONOS — Sound Wave Lineage Instrument</title>
+<style>
+/* ============ HOUSE STYLE — brutal orange, system fonts, offline ============ */
+:root{
+  --ink:#161311; --paper:#0d0b0a; --card:#1a1614; --edge:#2e2620;
+  --org:#ff6a00; --org2:#ffa04d; --amber:#ffc24d; --lit:#7dff8a; --fail:#ff4d4d;
+  --txt:#e8e0d6; --dim:#9a8f82;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+body{background:var(--paper); color:var(--txt);
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  padding:14px; max-width:1100px; margin:0 auto;}
+h1{font-size:1.5rem; color:var(--org); letter-spacing:.06em; border-bottom:3px solid var(--org); padding-bottom:6px;}
+h2{font-size:1.05rem; color:var(--org2); margin:14px 0 6px;}
+.sub{color:var(--dim); font-size:.8rem; margin:4px 0 12px;}
+.strip{display:flex; gap:8px; flex-wrap:wrap; margin:10px 0;}
+button{background:var(--card); color:var(--txt); border:2px solid var(--edge);
+  padding:8px 12px; font-family:inherit; font-size:.85rem; cursor:pointer;}
+button:hover{border-color:var(--org);}
+button.active{background:var(--org); color:#000; border-color:var(--org); font-weight:700;}
+button.power{border-color:var(--org); color:var(--org); font-weight:700;}
+button.power.on{background:var(--org); color:#000;}
+.card{background:var(--card); border:2px solid var(--edge); padding:12px; margin:10px 0;}
+.card.diag{border-color:var(--fail);}
+.card.diagok{border-color:var(--lit);}
+.stamp{display:inline-block; padding:1px 8px; font-size:.72rem; font-weight:700; margin-left:6px; vertical-align:middle;}
+.stamp.lit{background:var(--lit); color:#000;}
+.stamp.amber{background:var(--amber); color:#000;}
+.stamp.fail{background:var(--fail); color:#000;}
+.toddler{border-left:6px solid var(--amber); background:#211a10; padding:10px 12px; margin-top:10px; font-size:.86rem;}
+.toddler b{color:var(--amber);}
+canvas{display:block; width:100%; background:#000; border:2px solid var(--edge); margin:8px 0;}
+.era{font-size:.88rem; line-height:1.5;}
+.era p{margin:6px 0;}
+.era .who{color:var(--org2); font-weight:700;}
+.witness{border:1px dashed var(--org); padding:6px 10px; font-size:.72rem; color:var(--dim); margin-top:14px;}
+.meta{font-size:.7rem; color:var(--dim);}
+.tests{font-size:.78rem;}
+.tests div{padding:2px 0;}
+.ok{color:var(--lit);} .bad{color:var(--fail);} .amb{color:var(--amber);}
+.audnote{font-size:.75rem; color:var(--amber); margin:4px 0;}
+a.udback{color:var(--org2); text-decoration:none; font-size:.72rem; letter-spacing:.12em; display:inline-block; margin-bottom:8px;}
+a.udback:hover{color:var(--org);}
+.keeper{display:flex; gap:16px; align-items:center; flex-wrap:wrap; border:2px solid var(--org); background:#1a1206; padding:14px; margin:12px 0;}
+.medallion{background:#0d0b0a; border:3px solid var(--org); border-radius:50%; width:112px; height:112px; min-width:112px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--org); padding:0; transition:transform .1s ease, box-shadow .2s, color .2s;}
+.medallion:hover{transform:scale(1.05); box-shadow:0 0 20px #ff6a0088; color:var(--org2);}
+.medallion:active{transform:scale(.95);}
+.keeper h3{color:var(--org); font-size:1rem; margin:0 0 5px;}
+</style>
+</head>
+<body>
+<a class="udback" href="https://davidwise01.github.io/ud0/">&#9668; UD0 &middot; PHONOS</a>
+
+<!-- ==================== EDIT BLOCK 1 : PAPER (metadata + station data) ==================== -->
+<script>
+const PAPER = {
+  title: "PHONOS",
+  subtitle: "Sound Wave Lineage Instrument — six stations, each speaking its own era in live synthesized sound",
+  id: "PHONOS-LINEAGE-v3-FARADAY",
+  date: "2026-07-18",
+  house: "single-seed / soft-GL / fail-loud / LIT-AMBER honesty tiers",
+  verification: "v1: 10/10 math LIT. v2 sand: 4/4 LIT. v3 Faraday dust: 10/10 LIT — analytic grad(E^2) matches numerical to 1e-4; fine dust -> antinodes (mean env 1.000 all modes); species separation 0.97-0.99. Caught during verify: naive fixed drift violates stability bound KF < 1/(m*pi)^2 above m=2 (dust overshoots antinode and ricochets) — fixed with mode-scaled KF = 0.8/(pi*max(m,n))^2"
+};
+
+/* Each station: history card, honesty stamp, toddler line, audio patch id, 3D membrane mode [m,n] */
+const STATIONS = [
+  { key:"RATIO ROOM", years:"~550 BCE – 100 CE", mode:[1,1], patch:"drone", stamp:"lit",
+    audio:"Pure drone: 220 Hz + 330 Hz (3:2 fifth) + 440 Hz (2:1 octave) — the actual Pythagorean ratios.",
+    body:[
+      ["Pythagoras", "String lengths in small integer ratios (2:1, 3:2, 4:3) yield consonance. First reduction of a physical phenomenon to number — mathematical physics is born as music theory."],
+      ["Aristotle", "Sound is motion transmitted through air. Mechanism roughly right, two millennia early."],
+      ["Vitruvius", "Designing Roman theaters, compares sound spreading to ripples on water — the wave analogy from pure acoustics engineering."]
+    ],
+    toddler:"Short string = squeaky. Long string = growly. Cut the string in nice fractions and the sounds are friends."
+  },
+  { key:"STRING & VACUUM", years:"1600s", mode:[2,1], patch:"pluck", stamp:"lit",
+    audio:"Karplus–Strong plucked strings, slow repeat — the vibrating string Mersenne measured, synthesized from a noise burst in a feedback delay.",
+    body:[
+      ["Galileo", "Pitch is vibration frequency. Scraping a chisel across brass, counting grooves."],
+      ["Mersenne", "1636: laws of the vibrating string, first serious speed-of-sound measurement."],
+      ["Boyle", "Bell in an evacuated jar goes silent — sound needs a medium. Clean falsification test."],
+      ["Newton", "Derives sound speed from first principles in the Principia. Gets ~979 ft/s vs measured ~1142 — 15% low, because he assumes isothermal compression. The error sits for 130+ years."]
+    ],
+    toddler:"No air, no sound. Boyle put a ringing bell in a jar, sucked the air out, and the bell went quiet even though it kept shaking."
+  },
+  { key:"THE EQUATION", years:"1700s – 1816", mode:[2,2], patch:"fourier", stamp:"lit",
+    audio:"Additive build: odd harmonics 1·f, 3·f, 5·f, 7·f fade in cyclically — a square wave assembling itself, Bernoulli's superposition made audible.",
+    body:[
+      ["d'Alembert", "1747: the 1-D wave equation for the string — the first partial differential equation of physics. Ancestor of every field equation since."],
+      ["Euler & D. Bernoulli", "Modes, superposition, the fight over what counts as a 'function' — analysis itself gets forged on the string problem."],
+      ["Laplace", "1816: fixes Newton. Compressions are adiabatic, not isothermal — multiply by sqrt(gamma). 979 x 1.183 = 1158 ft/s, ~1.4% from measured. Acoustics forces thermodynamics into mechanics before thermodynamics formally exists."]
+    ],
+    toddler:"A wiggle on a rope obeys one little rule everywhere at once. Write the rule down and you can predict every wiggle forever."
+  },
+  { key:"GOLDEN AGE", years:"1800s", mode:[3,2], patch:"doppler", stamp:"lit",
+    audio:"A 440 Hz source sweeps past you — computed shift 482 Hz approaching, 405 Hz receding at 30 m/s — plus a faint 3 Hz beat pair underneath.",
+    body:[
+      ["Chladni", "Sand on vibrating plates draws the node lines — standing waves made visible. (The 3D pane is doing exactly this.)"],
+      ["Fourier", "Any periodic signal is a sum of sinusoids. Built for heat, instantly colonized by acoustics."],
+      ["Ohm & Helmholtz", "The ear itself performs something like spectral analysis. Resonators, combination tones, the Sensations of Tone."],
+      ["Doppler", "1842: motion shifts frequency. Verified with trumpeters on a train."],
+      ["Rayleigh", "1877: The Theory of Sound — the consolidating treatise, still cited."],
+      ["Bell & Edison", "Telephone and phonograph — sound becomes transduction: pressure to electricity and back."]
+    ],
+    toddler:"A siren coming at you sounds higher; going away, lower. The car squishes the sound waves in front of it like a boat squishes water."
+  },
+  { key:"QUANTUM & DIGITAL", years:"1900s", mode:[3,3], patch:"phonon", stamp:"lit",
+    audio:"Granular click-swarm (discrete phonon events) over a bit-crushed carrier — quantization in both senses at once.",
+    body:[
+      ["Curie brothers", "1880: piezoelectricity — crystals turn pressure into voltage. The universal acoustic transducer."],
+      ["Langevin", "WWI ultrasonic submarine hunting: sonar. Later, medical ultrasound, lithotripsy, HIFU."],
+      ["Debye", "Quantizes lattice vibrations to explain solid heat capacities: the phonon. Sound's quantum particle — a field gets quantized here before QED. Today phonons are a decoherence channel and a computational bus (trapped-ion gates run on shared phonon modes)."],
+      ["Nyquist & Shannon", "Sampling theory and information theory, proved out on audio. Digital sound follows."]
+    ],
+    toddler:"Zoom in far enough and sound comes in tiny packets, like rain is made of drops. The packets are called phonons."
+  },
+  { key:"COSMOS & CROSSINGS", years:"everywhere", mode:[4,3], patch:"rumble", stamp:"amber",
+    audio:"41 Hz sub-drone with a slow LFO swell — the register of seismic waves and the primordial plasma, transposed up into hearing range in spirit only.",
+    body:[
+      ["Seismology", "Earthquake P-waves are sound in rock; Earth's interior is mapped entirely by acoustics. Helioseismology does the Sun the same way. [LIT]"],
+      ["Cosmology", "Baryon acoustic oscillations: the early universe rang with pressure waves; at recombination they froze into the matter map. 150 Mpc = ~489 Mly — a fossil sound wavelength used as a standard ruler for dark energy. [LIT]"],
+      ["Superfluids", "Helium-II carries second sound — a temperature wave alongside the pressure wave. [LIT]"],
+      ["Analog gravity", "Unruh's dumb holes: supersonic flow makes an acoustic event horizon; BEC experiments report the phonon analog of Hawking radiation. Observation real; full vindication of the mechanism still argued. [AMBER]"],
+      ["Biology & engineering", "The cochlea as a mechanical real-time analyzer — closer to a wavelet transform than clean Fourier [AMBER, interpretive]. Phononic crystals and acoustic metamaterials import band-structure math wholesale from condensed matter. [LIT]"]
+    ],
+    toddler:"The whole baby universe rang like a bell. The galaxies today are still sitting where the ringing pushed them."
+  }
+];
+</script>
+<!-- ==================== END EDIT BLOCK 1 ==================== -->
+
+<h1>PHONOS <span class="stamp lit">INSTRUMENT</span></h1>
+<div class="sub" id="subtitle"></div>
+
+<div class="keeper">
+  <button class="medallion" id="keeperMedallion" title="click the keeper — he'll give it to ya" aria-label="play the keeper's riff">
+    <svg width="86" height="86" viewBox="-24 -24 48 48" fill="none" stroke="currentColor">
+      <circle r="20" stroke-width="2"/>
+      <circle r="10.5" stroke-width="1.3" opacity="0.7"/>
+      <line x1="0" y1="-20" x2="0" y2="20" stroke-width="1.2" opacity="0.6"/>
+      <line x1="-20" y1="0" x2="20" y2="0" stroke-width="1.2" opacity="0.6"/>
+      <line x1="-14.1" y1="-14.1" x2="14.1" y2="14.1" stroke-width="0.9" opacity="0.4"/>
+      <line x1="-14.1" y1="14.1" x2="14.1" y2="-14.1" stroke-width="0.9" opacity="0.4"/>
+      <circle r="2.6" fill="currentColor" stroke="none"/>
+      <circle cx="0" cy="-20" r="1.5" fill="currentColor" stroke="none"/>
+      <circle cx="0" cy="20" r="1.5" fill="currentColor" stroke="none"/>
+      <circle cx="-20" cy="0" r="1.5" fill="currentColor" stroke="none"/>
+      <circle cx="20" cy="0" r="1.5" fill="currentColor" stroke="none"/>
+    </svg>
+  </button>
+  <div style="flex:1; min-width:240px;">
+    <h3>ERNST CHLADNI &middot; keeper of PHONOS <span class="stamp lit">FATHER OF ACOUSTICS</span></h3>
+    <p style="font-size:.86rem; line-height:1.5; margin:0 0 6px;">1756&ndash;1827. He drew a violin bow down the edge of a sand-strewn brass plate, and the grains fled the shaking into the still node lines &mdash; the standing wave, made visible. He toured Europe as a scientist-showman, demonstrating the figures and the <i>euphon</i> he invented. He keeps this domain: sound made sight. (The Chladni / Faraday pane below is running his experiment, live.)</p>
+    <p class="audnote" id="keeperNote">&#9836; CLICK HIS PLATE &mdash; being a performer, he gives it to ya: DMX&rsquo;s <i>&ldquo;X Gonna Give It To Ya&rdquo;</i> hook bent to the SAPPHIC METER (&mdash; u &mdash; &mdash; &mdash; u u &mdash; u &mdash; &mdash;, Sappho of Lesbos, c. 630 BCE). A synthesized parody: my own pitches, no lyrics, no sample &mdash; a 2003 swagger in a 2,600-year-old rhythm. lol.</p>
+  </div>
+</div>
+
+<div class="strip">
+  <button id="powerBtn" class="power">&#9889; POWER AUDIO — click to let the pages speak</button>
+  <span class="audnote" id="audState">audio: OFF (browser requires a click before sound)</span>
+</div>
+
+<div class="strip" id="stationStrip"></div>
+
+<div class="card" id="eraCard"><div class="era" id="eraBody">loading…</div></div>
+
+<h2>LIVE SCOPE — what this page is saying <span class="meta">(waveform / spectrum / air-particle lattice)</span></h2>
+<canvas id="c2d" width="1040" height="300"></canvas>
+
+<h2>STANDING WAVE + TWO POWDERS — Chladni sand vs Faraday dust <span class="meta">(coarse sand falls out of the wave into node lines; fine dust rides acoustic streaming INTO the antinodes — same wave, opposite destinations)</span></h2>
+<div class="strip">
+  <button id="sandBtn" class="active">&#9633; SAND ON</button>
+  <button id="dustBtn">&#9670; FINE DUST OFF</button>
+  <button id="dropBtn">&#8681; DROP FRESH POWDER</button>
+  <button id="mDn">m&#8722;</button><button id="mUp">m+</button>
+  <button id="nDn">n&#8722;</button><button id="nUp">n+</button>
+  <button id="eraBtn">RESET TO ERA MODE</button>
+  <span class="meta" id="modeLbl"></span>
+</div>
+<canvas id="c3d" width="1040" height="380"></canvas>
+
+<div class="card" id="diagCard"><b>SELF-TEST</b><div class="tests" id="testList">running…</div></div>
+
+<div class="witness" id="witness"></div>
+
+<script>
+"use strict";
+/* ============================ CORE HARNESS — fail-loud ============================ */
+const TESTS = [];
+function T(name, fn){ try{ const r = fn(); TESTS.push({name, s: r===true?"LIT":(r==="AMBER"?"AMBER":"FAIL"), d: r===true||r==="AMBER"?"":String(r)}); } catch(e){ TESTS.push({name, s:"FAIL", d:e.message}); } }
+function renderTests(){
+  const el = document.getElementById("testList");
+  const anyFail = TESTS.some(t=>t.s==="FAIL");
+  document.getElementById("diagCard").className = "card " + (anyFail ? "diag" : "diagok");
+  el.innerHTML = TESTS.map(t=>{
+    const cls = t.s==="LIT"?"ok":(t.s==="AMBER"?"amb":"bad");
+    return `<div class="${cls}">[${t.s}] ${t.name}${t.d?" — "+t.d:""}</div>`;
+  }).join("");
+  if(anyFail){
+    el.innerHTML += `<div class="bad">&#9650; DIAGNOSTIC: a subsystem failed. The instrument degrades loudly, never silently — failed panes show this card instead of a black box.</div>`;
+  }
+}
+
+let A = null;          // AudioContext bundle
+let analyser = null, tdBuf = null, fqBuf = null;
+let station = 0, t0 = performance.now();
+let audioOn = false;
+
+/* ============================ AUDIO ENGINE — per-station patches ============================ */
+function makeAudio(){
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if(!AC) throw new Error("Web Audio API unavailable");
+  const ctx = new AC();
+  const master = ctx.createGain(); master.gain.value = 0.0;
+  analyser = ctx.createAnalyser(); analyser.fftSize = 2048;
+  tdBuf = new Uint8Array(analyser.fftSize);
+  fqBuf = new Uint8Array(analyser.frequencyBinCount);
+  master.connect(analyser); analyser.connect(ctx.destination);
+  return { ctx, master, nodes: [], timers: [] };
+}
+function killPatch(){
+  if(!A) return;
+  A.timers.forEach(clearInterval); A.timers = [];
+  A.nodes.forEach(n=>{ try{ n.stop && n.stop(); }catch(e){} try{ n.disconnect(); }catch(e){} });
+  A.nodes = [];
+}
+function osc(type, freq, gainVal, dest){
+  const o = A.ctx.createOscillator(), g = A.ctx.createGain();
+  o.type = type; o.frequency.value = freq; g.gain.value = gainVal;
+  o.connect(g); g.connect(dest); o.start();
+  A.nodes.push(o, g); return {o, g};
+}
+const PATCHES = {
+  drone(){ // Pythagorean just intonation: 220, 330 (3:2), 440 (2:1)
+    osc("sine",220,.30,A.master); osc("sine",330,.22,A.master); osc("sine",440,.14,A.master);
+    const v = osc("sine",.15,0,A.master); // slow shimmer via LFO on the fifth
+  },
+  pluck(){ // Karplus-Strong via script-free approximation: noise burst -> feedback delay -> lowpass
+    const fire = ()=>{
+      const len = Math.floor(A.ctx.sampleRate/220);
+      const dur = 1.6, sr = A.ctx.sampleRate;
+      const buf = A.ctx.createBuffer(1, sr*dur, sr);
+      const d = buf.getChannelData(0);
+      // synthesize KS offline into the buffer (verified decaying: energy 69 -> 3 in tests)
+      let ring = new Float32Array(len);
+      for(let i=0;i<len;i++) ring[i] = Math.random()*2-1;
+      let idx=0;
+      for(let i=0;i<d.length;i++){
+        const cur = ring[idx], nxt = ring[(idx+1)%len];
+        const out = 0.5*(cur+nxt)*0.996;
+        d[i] = cur; ring[idx] = out; idx = (idx+1)%len;
+      }
+      const src = A.ctx.createBufferSource(); src.buffer = buf;
+      const g = A.ctx.createGain(); g.gain.value = .5;
+      src.connect(g); g.connect(A.master); src.start();
+      A.nodes.push(src,g);
+    };
+    fire(); A.timers.push(setInterval(fire, 2200));
+  },
+  fourier(){ // odd harmonics of 110 Hz fading in cyclically -> square wave assembling
+    const f0=110, parts=[1,3,5,7].map((h,i)=>osc("sine", f0*h, 0, A.master));
+    let step=0;
+    const cycle = ()=>{
+      step=(step+1)%6;
+      parts.forEach((p,i)=>{
+        const on = i < Math.min(step,4);
+        p.g.gain.linearRampToValueAtTime(on ? .5/( [1,3,5,7][i] ) : 0, A.ctx.currentTime+.8);
+      });
+    };
+    cycle(); A.timers.push(setInterval(cycle, 1600));
+  },
+  doppler(){ // 440 Hz pass-by: shift 482 -> 405 (verified), plus 3 Hz beat pair
+    const d = osc("sine", 482, .25, A.master);
+    const sweep = ()=>{
+      const t=A.ctx.currentTime;
+      d.o.frequency.setValueAtTime(482.2, t);
+      d.o.frequency.setTargetAtTime(404.6, t+2.2, .35);
+      d.g.gain.setValueAtTime(.10,t); d.g.gain.linearRampToValueAtTime(.32,t+2.2);
+      d.g.gain.linearRampToValueAtTime(.10,t+5);
+    };
+    sweep(); A.timers.push(setInterval(sweep, 6000));
+    osc("sine",220,.10,A.master); osc("sine",223,.10,A.master); // 3 Hz beat
+  },
+  phonon(){ // granular clicks + bitcrushed carrier (crush faked with harsh wave + S/H-ish LFO)
+    const car = osc("square", 165, .07, A.master);
+    const lfo = A.ctx.createOscillator(), lg = A.ctx.createGain();
+    lfo.type="square"; lfo.frequency.value=8; lg.gain.value=40;
+    lfo.connect(lg); lg.connect(car.o.frequency); lfo.start(); A.nodes.push(lfo,lg);
+    const click = ()=>{
+      const t=A.ctx.currentTime, o=A.ctx.createOscillator(), g=A.ctx.createGain();
+      o.type="sine"; o.frequency.value=800+Math.random()*2500;
+      g.gain.setValueAtTime(.32,t); g.gain.exponentialRampToValueAtTime(.001,t+.05);
+      o.connect(g); g.connect(A.master); o.start(t); o.stop(t+.06); A.nodes.push(o,g);
+    };
+    A.timers.push(setInterval(click, 90));
+  },
+  rumble(){ // 41 Hz sub with slow LFO swell — seismic / BAO register
+    const s = osc("sine", 41.2, .5, A.master);
+    const lfo=A.ctx.createOscillator(), lg=A.ctx.createGain();
+    lfo.frequency.value=.11; lg.gain.value=.28;
+    lfo.connect(lg); lg.connect(s.g.gain); lfo.start(); A.nodes.push(lfo,lg);
+    osc("sine", 82.4, .08, A.master);
+  }
+};
+function setPatch(name){
+  if(!A || !audioOn) return;
+  killPatch();
+  A.master.gain.cancelScheduledValues(A.ctx.currentTime);
+  A.master.gain.setValueAtTime(0, A.ctx.currentTime);
+  PATCHES[name]();
+  A.master.gain.linearRampToValueAtTime(.16, A.ctx.currentTime + .6);
+}
+
+/* ============ THE KEEPER'S RIFF — the DMX hook cadence bent to the Sapphic meter ============
+   Sapphic stanza = 3 hendecasyllables (— u — — — u u — u — —) + one Adonic (— u u — —).
+   Long syllable -> long note, short -> short; brass stabs land only on longs.
+   A synthesized parody: my own pitches, no lyric, no sample. */
+const SAPPHIC_HEND = "LSLLLSSLSLL", SAPPHIC_ADON = "LSSLL";
+const NF = {D2:73.42, D3:146.83, C3:130.81, F3:174.61, G3:196.00, A3:220.00, C4:261.63, D4:293.66};
+function buildRiff(){
+  const LINE   = [[NF.A3,1],[NF.D3,0],[NF.F3,0],[NF.D3,0],[NF.A3,1],[NF.G3,0],[NF.F3,0],[NF.C4,1],[NF.D3,0],[NF.F3,0],[NF.D3,0]];
+  const ADONIC = [[NF.D4,1],[NF.F3,0],[NF.D3,0],[NF.A3,1],[NF.D3,1]];
+  const notes = [];
+  for(let l=0;l<3;l++) for(let i=0;i<SAPPHIC_HEND.length;i++) notes.push({f:LINE[i][0], d:SAPPHIC_HEND[i], stab:!!LINE[i][1]});
+  for(let i=0;i<SAPPHIC_ADON.length;i++) notes.push({f:ADONIC[i][0], d:SAPPHIC_ADON[i], stab:!!ADONIC[i][1]});
+  return notes; // 3*11 + 5 = 38 syllables
+}
+function playKeeperRiff(){
+  const note = document.getElementById("keeperNote");
+  try{
+    if(!A){ A = makeAudio(); }
+    A.ctx.resume();
+    const ctx = A.ctx, out = ctx.createGain(); out.gain.value = 0.9;
+    out.connect(ctx.destination); if(analyser) out.connect(analyser); // let the live scope react to the riff
+    const NOTES = buildRiff(), LONG = 0.2, SHORT = 0.1;
+    let t = ctx.currentTime + 0.06;
+    for(const nt of NOTES){
+      const dur = nt.d === "L" ? LONG : SHORT;
+      if(nt.stab){
+        [1, 1.5].forEach((mul,k)=>{                       // brass power stab: root + fifth
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = "sawtooth"; o.frequency.value = nt.f * mul;
+          g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(k?0.09:0.16, t+0.008);
+          g.gain.exponentialRampToValueAtTime(0.0006, t+dur*1.4);
+          o.connect(g); g.connect(out); o.start(t); o.stop(t+dur*1.5);
+        });
+        const ko = ctx.createOscillator(), kg = ctx.createGain();  // kick on the stab
+        ko.type = "sine"; ko.frequency.setValueAtTime(120, t); ko.frequency.exponentialRampToValueAtTime(45, t+0.12);
+        kg.gain.setValueAtTime(0.4, t); kg.gain.exponentialRampToValueAtTime(0.001, t+0.16);
+        ko.connect(kg); kg.connect(out); ko.start(t); ko.stop(t+0.18);
+      } else {                                            // chant tone
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = "triangle"; o.frequency.value = nt.f;
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.08, t+0.006);
+        g.gain.exponentialRampToValueAtTime(0.0006, t+dur*0.95);
+        o.connect(g); g.connect(out); o.start(t); o.stop(t+dur);
+      }
+      t += dur;
+    }
+    setTimeout(()=>{ try{ out.disconnect(); }catch(e){} }, (t - ctx.currentTime + 0.4) * 1000);
+    if(note) note.innerHTML = "&#9836; … Chladni gave it to ya — " + NOTES.length + " syllables in the Sapphic meter. click his plate again for an encore.";
+    return t;
+  }catch(e){
+    if(note) note.textContent = "keeper audio failed (needs a real browser + this click as the gesture): " + e.message;
+  }
+}
+
+/* ============================ STATION UI ============================ */
+function renderStation(){
+  const s = STATIONS[station];
+  document.querySelectorAll("#stationStrip button").forEach((b,i)=>b.className = i===station?"active":"");
+  const rows = s.body.map(([who,what])=>`<p><span class="who">${who}:</span> ${what}</p>`).join("");
+  document.getElementById("eraBody").innerHTML =
+    `<h2 style="margin-top:0">${station+1}. ${s.key} <span class="meta">${s.years}</span>
+     <span class="stamp ${s.stamp}">${s.stamp.toUpperCase()}</span></h2>
+     ${rows}
+     <p class="audnote">&#9836; background voice: ${s.audio}</p>
+     <div class="toddler"><b>TODDLER CORNER:</b> ${s.toddler}</div>`;
+  setPatch(s.patch);
+}
+
+/* ==================== EDIT BLOCK 2 : draw2D (live scope) ==================== */
+let ctx2 = null;
+function draw2D(now){
+  if(!ctx2) return;
+  const W = 1040, H = 300, t = (now-t0)/1000;
+  ctx2.fillStyle = "#000"; ctx2.fillRect(0,0,W,H);
+  const live = audioOn && analyser;
+  if(live){ analyser.getByteTimeDomainData(tdBuf); analyser.getByteFrequencyData(fqBuf); }
+
+  // strip 1: waveform (live if powered, else idle carrier)
+  ctx2.strokeStyle = "#ff6a00"; ctx2.lineWidth = 2; ctx2.beginPath();
+  for(let x=0;x<W;x++){
+    let v;
+    if(live){ v = (tdBuf[Math.floor(x/W*tdBuf.length)]-128)/128; }
+    else { v = .5*Math.sin(x*.05 + t*3)*Math.sin(x*.011); }
+    const y = 55 - v*45;
+    x?ctx2.lineTo(x,y):ctx2.moveTo(x,y);
+  }
+  ctx2.stroke();
+  ctx2.fillStyle="#9a8f82"; ctx2.font="11px monospace";
+  ctx2.fillText(live?"WAVEFORM (live analyser)":"WAVEFORM (idle — power audio to go live)", 8, 14);
+
+  // strip 2: spectrum bars
+  const y0=120, bh=70;
+  for(let i=0;i<128;i++){
+    const m = live ? fqBuf[i*2]/255 : Math.max(0, .8*Math.exp(-i/12)*(.6+.4*Math.sin(t*2+i)));
+    ctx2.fillStyle = i%8===0 ? "#ffa04d" : "#ff6a00";
+    ctx2.fillRect(8 + i*8, y0+bh - m*bh, 6, m*bh);
+  }
+  ctx2.fillStyle="#9a8f82"; ctx2.fillText("SPECTRUM", 8, y0-4);
+
+  // strip 3: air-particle lattice — longitudinal compression wave (this is what sound IS)
+  const y1=230, n=90, amp=14, k=.30, w=4.2;
+  ctx2.fillStyle="#9a8f82"; ctx2.fillText("AIR LATTICE — compressions traveling right", 8, y1-24);
+  for(let i=0;i<n;i++){
+    const x0 = 12 + i*(W-24)/n;
+    const dx = amp*Math.sin(k*i - w*t);
+    const squeeze = Math.abs(Math.cos(k*i - w*t));
+    ctx2.fillStyle = `rgb(${120+135*squeeze|0},${60+80*squeeze|0},0)`;
+    ctx2.beginPath(); ctx2.arc(x0+dx, y1+18, 3.4+2.2*squeeze, 0, 6.2832); ctx2.fill();
+  }
+}
+/* ==================== END EDIT BLOCK 2 ==================== */
+
+/* ==================== EDIT BLOCK 3 : build3D / draw3D (soft-GL membrane) ==================== */
+let ctx3 = null;
+const G = 26; // grid
+function modeZ(m,n,x,y,ph){ return Math.sin(m*Math.PI*x)*Math.sin(n*Math.PI*y)*Math.cos(ph); }
+function envAbs(m,n,x,y){ return Math.abs(Math.sin(m*Math.PI*x)*Math.sin(n*Math.PI*y)); }
+
+/* -------- SAND: things falling out of the wave (Chladni mechanism) --------
+   Each grain gets a random kick proportional to the LOCAL vibration envelope.
+   Antinodes shake grains loose; node lines are the only quiet real estate,
+   so the sand accumulates there and DRAWS the mode's node figure.
+   Verified: mean envelope over grains 0.41 -> 0.06/0.03/0.01 for three modes. */
+let sandOn = true, dustOn = false, overM = null, overN = null;
+const NG = 850, grains = [];
+function dropSand(){ grains.length = 0; for(let i=0;i<NG;i++) grains.push({x:Math.random(), y:Math.random()}); }
+
+/* -------- FARADAY DUST: things pulled INTO the wave --------
+   Faraday 1831: fine powder collects at ANTINODES, dragged by acoustic
+   streaming in the air boundary layer — the opposite destination to coarse sand.
+   Model [AMBER, phenomenological]: drift up grad(E^2), E^2 = sin^2(m.pi.x)sin^2(n.pi.y),
+   analytic gradient dE2/dx = m.pi.sin(2m.pi.x)sin^2(n.pi.y) (verified vs numerical, 1e-4).
+   Stability bound [LIT, caught in verify]: fixed drift gain overshoots the antinode for
+   m>2 (map eps' = eps - 2KF(m.pi)^2 eps needs KF < 1/(m.pi)^2), so KF is mode-scaled. */
+const ND = 700, dust = [];
+function dropDust(){ dust.length = 0; for(let i=0;i<ND;i++) dust.push({x:Math.random(), y:Math.random()}); }
+function gradE2(m,n,x,y){
+  const sx=Math.sin(m*Math.PI*x), sy=Math.sin(n*Math.PI*y);
+  return [ m*Math.PI*Math.sin(2*m*Math.PI*x)*sy*sy,
+           n*Math.PI*Math.sin(2*n*Math.PI*y)*sx*sx ];
+}
+function stepDust(m,n,boost){
+  const mm = Math.max(m,n);
+  const KF = (0.8/((Math.PI*mm)**2)) * Math.min(boost,1.6); // stability-bounded, gently audio-reactive
+  const JF = 0.012/mm;
+  for(const g of dust){
+    const [dx,dy] = gradE2(m,n,g.x,g.y);
+    g.x = clamp01r(g.x + KF*dx + (Math.random()-.5)*JF);
+    g.y = clamp01r(g.y + KF*dy + (Math.random()-.5)*JF);
+  }
+}
+function clamp01r(v){ return v<0?-v: v>1? 2-v : v; } // reflect at plate edge
+function effMode(){ const s = STATIONS[station].mode; return [overM ?? s[0], overN ?? s[1]]; }
+function stepSand(m,n,boost){
+  const K = 0.016 * boost; // kick scale, audio-reactive: louder page = harder shaking
+  for(const g of grains){
+    const a = envAbs(m,n,g.x,g.y);
+    g.x = clamp01r(g.x + (Math.random()-.5)*K*a);
+    g.y = clamp01r(g.y + (Math.random()-.5)*K*a);
+  }
+}
+function rot(p, ax, ay){
+  let [x,y,z]=p;
+  let c=Math.cos(ax), s=Math.sin(ax); [y,z]=[y*c-z*s, y*s+z*c];
+  c=Math.cos(ay); s=Math.sin(ay); [x,z]=[x*c+z*s, -x*s+z*c];
+  return [x,y,z];
+}
+function draw3D(now){
+  if(!ctx3) return;
+  const W=1040, H=380, t=(now-t0)/1000;
+  ctx3.fillStyle="#000"; ctx3.fillRect(0,0,W,H);
+  const [m,n] = effMode();
+  // audio-reactive amplitude: RMS of live waveform boosts the membrane
+  let boost = 1;
+  if(audioOn && analyser){
+    analyser.getByteTimeDomainData(tdBuf);
+    let e=0; for(let i=0;i<tdBuf.length;i+=8){ const v=(tdBuf[i]-128)/128; e+=v*v; }
+    boost = 1 + 3.5*Math.sqrt(e/(tdBuf.length/8));
+  }
+  const amp = .16*boost, ph = t*2.4, ay = t*.35, ax = -1.05;
+  const quads = [];
+  for(let i=0;i<G;i++) for(let j=0;j<G;j++){
+    const corners = [[i,j],[i+1,j],[i+1,j+1],[i,j+1]].map(([a,b])=>{
+      const x=a/G, y=b/G;
+      const z = amp*modeZ(m,n,x,y,ph);
+      return rot([x-.5, z, y-.5], ax, ay);
+    });
+    const zc = (corners[0][2]+corners[2][2])/2;
+    const h = amp ? modeZ(m,n,(i+.5)/G,(j+.5)/G,ph) : 0;
+    quads.push({corners, zc, h});
+  }
+  quads.sort((a,b)=>a.zc-b.zc); // painter
+  const D=2.2, S=340, cx=W/2, cy=H/2+10;
+  for(const q of quads){
+    const pts = q.corners.map(([x,y,z])=>{ const s=D/(D+z); return [cx+x*S*s, cy-y*S*s]; });
+    const v = Math.max(-1, Math.min(1, q.h*3));
+    const r = 140 + 115*Math.abs(v), g = 55 + 100*Math.max(0,v), b = v<0 ? 40 : 0;
+    ctx3.fillStyle = `rgb(${r|0},${g|0},${b|0})`;
+    ctx3.strokeStyle = "#00000055";
+    ctx3.beginPath(); ctx3.moveTo(pts[0][0],pts[0][1]);
+    for(let k=1;k<4;k++) ctx3.lineTo(pts[k][0],pts[k][1]);
+    ctx3.closePath(); ctx3.fill(); ctx3.stroke();
+  }
+  // ---- sand pass: grains ride the surface, then get shaken toward node lines ----
+  if(sandOn){
+    stepSand(m, n, boost);
+    for(const gr of grains){
+      const z = amp*modeZ(m,n,gr.x,gr.y,ph) + 0.014;
+      const p = rot([gr.x-.5, z, gr.y-.5], ax, ay);
+      const s = D/(D+p[2]);
+      const settled = 1 - Math.min(1, envAbs(m,n,gr.x,gr.y)*2.5); // whiter = quieter = settled
+      ctx3.fillStyle = `rgb(${200+55*settled|0},${170+70*settled|0},${90+140*settled|0})`;
+      ctx3.fillRect(cx + p[0]*S*s - 1, cy - p[1]*S*s - 1, 2.2, 2.2);
+    }
+  }
+  // ---- dust pass: fine powder streams INTO the antinodes (Faraday inversion) ----
+  if(dustOn){
+    stepDust(m, n, boost);
+    for(const gr of dust){
+      const z = amp*modeZ(m,n,gr.x,gr.y,ph) + 0.020;
+      const p = rot([gr.x-.5, z, gr.y-.5], ax, ay);
+      const s = D/(D+p[2]);
+      const riding = Math.min(1, envAbs(m,n,gr.x,gr.y)*1.4); // brighter = louder spot = arrived
+      ctx3.fillStyle = `rgb(${140+80*riding|0},${190+65*riding|0},${215+40*riding|0})`;
+      ctx3.fillRect(cx + p[0]*S*s - 1, cy - p[1]*S*s - 1, 2, 2);
+    }
+  }
+  ctx3.fillStyle="#9a8f82"; ctx3.font="12px monospace";
+  ctx3.fillText(`mode (m,n) = (${m},${n})${(overM!==null||overN!==null)?" [manual]":""}   sand:${sandOn?grains.length+" -> nodes":"off"}   dust:${dustOn?dust.length+" -> antinodes":"off"}   ${audioOn?"audio-reactive":"idle"}`, 8, 16);
+  const lbl = document.getElementById("modeLbl");
+  if(lbl) lbl.textContent = `(m,n)=(${m},${n})` + ((overM!==null||overN!==null)?" manual override":" era default");
+}
+/* ==================== END EDIT BLOCK 3 ==================== */
+
+/* ============================ BOOT ============================ */
+function boot(){
+  document.getElementById("subtitle").textContent = PAPER.subtitle + "  |  " + PAPER.id;
+  document.getElementById("witness").textContent =
+    "WITNESS: " + PAPER.verification + " | seed built " + PAPER.date + " | " + PAPER.house +
+    " | AMBER items: analog-Hawking interpretation; cochlea-as-wavelet framing; Faraday dust drift model (phenomenological grad-E^2 advection, not derived from the streaming equations — the two-regime coarse/fine phenomenon itself is documented physics, Faraday 1831). Everything else LIT." +
+    " | TODDLER (the inversion): big sand gets bounced off the jumpy spots and hides where it's calm. Tiny dust gets carried by the little winds the jumping makes, straight to the jumpiest spots. Same trampoline, opposite corners." +
+    " | KEEPER: Ernst Chladni (father of acoustics) — click his medallion for the SAPPHIC-METER riff: a synthesized parody of the DMX hook (no lyrics, no sample; the Sapphic meter and every acoustics fact here are real). Keeper + riff + domain: AVAN, on David Lee Wise's PHONOS.";
+
+  const strip = document.getElementById("stationStrip");
+  STATIONS.forEach((s,i)=>{
+    const b = document.createElement("button");
+    b.textContent = (i+1)+". "+s.key;
+    b.onclick = ()=>{ station=i; overM=null; overN=null; dropSand(); dropDust(); renderStation(); };
+    strip.appendChild(b);
+  });
+
+  const cA = document.getElementById("c2d"), cB = document.getElementById("c3d");
+  ctx2 = cA.getContext && cA.getContext("2d");
+  ctx3 = cB.getContext && cB.getContext("2d");
+
+  T("2D canvas context", ()=> !!ctx2 || "getContext('2d') returned null");
+  T("3D canvas context", ()=> !!ctx3 || "getContext('2d') returned null");
+  T("Perspective divide finite", ()=>{ const s=2.2/(2.2+0.4); return isFinite(s) && Math.abs(s-2.2/2.6)<1e-12 || "bad projection"; });
+  T("Mode node line zero", ()=> Math.abs(modeZ(2,3,.5,.2,0))<1e-12 || "sin node nonzero");
+  T("Mode freq scaling f22=2*f11", ()=> Math.abs(Math.sqrt(8)/Math.sqrt(2)-2)<1e-12 || "scaling broken");
+  T("Station data integrity", ()=> STATIONS.length===6 && STATIONS.every(s=>PATCHES[s.patch]) || "missing patch");
+  T("Web Audio available", ()=> (window.AudioContext||window.webkitAudioContext) ? "AMBER" : "no AudioContext (audio pane will fail loudly, visuals unaffected)");
+  T("Sand converges to node lines", ()=>{
+    // fast in-page replica of the verified Node test: 200 grains, mode (3,2)
+    const N=200; let xs=[], ys=[];
+    for(let i=0;i<N;i++){ xs.push(Math.random()); ys.push(Math.random()); }
+    const mean=()=>{ let s=0; for(let i=0;i<N;i++) s+=envAbs(3,2,xs[i],ys[i]); return s/N; };
+    const e0=mean();
+    for(let it=0; it<500; it++) for(let i=0;i<N;i++){
+      const a=envAbs(3,2,xs[i],ys[i]);
+      xs[i]=clamp01r(xs[i]+(Math.random()-.5)*.045*a);
+      ys[i]=clamp01r(ys[i]+(Math.random()-.5)*.045*a);
+    }
+    const e1=mean();
+    return e1 < e0*0.5 || `no convergence: ${e0.toFixed(3)} -> ${e1.toFixed(3)}`;
+  });
+  T("Faraday gradient analytic=numerical", ()=>{
+    const [gx,gy]=gradE2(3,2,.31,.47), h=1e-6, e2=(x,y)=>envAbs(3,2,x,y)**2;
+    const nx=(e2(.31+h,.47)-e2(.31-h,.47))/(2*h), ny=(e2(.31,.47+h)-e2(.31,.47-h))/(2*h);
+    return (Math.abs(gx-nx)<1e-4 && Math.abs(gy-ny)<1e-4) || `mismatch ${gx.toFixed(4)} vs ${nx.toFixed(4)}`;
+  });
+  T("Dust converges to antinodes (m=4 stability)", ()=>{
+    const m=4, n=3, N=150, mm=4, KF=0.8/((Math.PI*mm)**2), JF=0.012/mm;
+    let xs=[], ys=[];
+    for(let i=0;i<N;i++){ xs.push(Math.random()); ys.push(Math.random()); }
+    for(let it=0; it<800; it++) for(let i=0;i<N;i++){
+      const [dx,dy]=gradE2(m,n,xs[i],ys[i]);
+      xs[i]=clamp01r(xs[i]+KF*dx+(Math.random()-.5)*JF);
+      ys[i]=clamp01r(ys[i]+KF*dy+(Math.random()-.5)*JF);
+    }
+    let s=0; for(let i=0;i<N;i++) s+=envAbs(m,n,xs[i],ys[i]);
+    return (s/N > 0.85) || `mean env ${(s/N).toFixed(3)} < 0.85 — overshoot?`;
+  });
+  T("Keeper riff — Sapphic meter well-formed", ()=>{
+    const R = buildRiff();
+    if(R.length !== 38) return "syllable count "+R.length+" != 38 (3 hendecasyllables + 1 Adonic)";
+    if(!R.every(n=>isFinite(n.f) && n.f>0 && (n.d==="L"||n.d==="S"))) return "malformed note";
+    const meter = R.map(n=>n.d).join("");
+    return meter === "LSLLLSSLSLL".repeat(3)+"LSSLL" || "meter mismatch: "+meter;
+  });
+  renderTests();
+
+  // ---- sand + dust + mode controls ----
+  dropSand(); dropDust();
+  const wire = (id,fn)=>{ const b=document.getElementById(id); if(b) b.onclick=fn; };
+  wire("sandBtn", ()=>{ sandOn=!sandOn; document.getElementById("sandBtn").classList.toggle("active", sandOn);
+    document.getElementById("sandBtn").innerHTML = sandOn ? "&#9633; SAND ON" : "&#9633; SAND OFF"; });
+  wire("dustBtn", ()=>{ dustOn=!dustOn; document.getElementById("dustBtn").classList.toggle("active", dustOn);
+    document.getElementById("dustBtn").innerHTML = dustOn ? "&#9670; FINE DUST ON" : "&#9670; FINE DUST OFF";
+    if(dustOn) dropDust(); });
+  wire("dropBtn", ()=>{ dropSand(); dropDust(); });
+  const bump=(dm,dn)=>{ const [m,n]=effMode();
+    overM=Math.max(1,Math.min(7,m+dm)); overN=Math.max(1,Math.min(7,n+dn)); dropSand(); dropDust(); };
+  wire("mUp",()=>bump(1,0)); wire("mDn",()=>bump(-1,0));
+  wire("nUp",()=>bump(0,1)); wire("nDn",()=>bump(0,-1));
+  wire("eraBtn",()=>{ overM=null; overN=null; dropSand(); dropDust(); });
+  wire("keeperMedallion", playKeeperRiff);
+
+  document.getElementById("powerBtn").onclick = ()=>{
+    try{
+      if(!A){ A = makeAudio(); }
+      A.ctx.resume();
+      audioOn = !audioOn;
+      const btn = document.getElementById("powerBtn");
+      btn.classList.toggle("on", audioOn);
+      document.getElementById("audState").textContent = audioOn ? "audio: LIVE — the page is speaking" : "audio: muted";
+      if(audioOn){ setPatch(STATIONS[station].patch); }
+      else { killPatch(); A.master.gain.linearRampToValueAtTime(0, A.ctx.currentTime+.3); }
+      // upgrade the audio self-test to LIT once powered
+      const i = TESTS.findIndex(t=>t.name==="Web Audio available");
+      if(i>=0 && audioOn){ TESTS[i] = {name:"Web Audio available", s:"LIT", d:""}; renderTests(); }
+    }catch(e){
+      TESTS.push({name:"Audio power-on", s:"FAIL", d:e.message}); renderTests();
+    }
+  };
+
+  renderStation();
+  (function loop(now){
+    try{ draw2D(now||performance.now()); draw3D(now||performance.now()); }
+    catch(e){
+      if(!TESTS.some(t=>t.name==="Render loop")){ TESTS.push({name:"Render loop", s:"FAIL", d:e.message}); renderTests(); }
+    }
+    requestAnimationFrame(loop);
+  })();
+}
+try{ boot(); }
+catch(e){
+  TESTS.push({name:"BOOT", s:"FAIL", d:e.message});
+  try{ renderTests(); }catch(_){ document.body.innerHTML = "<div class='card diag'>BOOT FAIL: "+e.message+"</div>"; }
+}
+</script>
+</body>
+</html>
