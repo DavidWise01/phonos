@@ -2,8 +2,8 @@ ROOT0-DLW-CHAIN-v1
 index : 1445
 slug  : phonos
 seal  : a96bb6ec1779b98bc13027016265d872ce9a7b9bcd0f495c958045b1c6fe8f5f
-prev  : 672a9bd5f158570e0ffe47b3378a6bd8042f44b32e5d7dcd516fce488937ebcb
-link  : 797d7b87d29133a6f941843d41e2077a77aa09e4c2494c6577fe9aca8e227ef3
-head  : 797d7b87d29133a6f941843d41e2077a77aa09e4c2494c6577fe9aca8e227ef3
+prev  : 4e3d02693c243aabe30361d656c2f7f92166d493ead7831c4a5227ed1b6397a1
+link  : eb6069ce9460def258d488dd00140b70adadd8940a5f3df8ffcccdd682dc1c61
+head  : c4d41afeaef76470528856d54d86cf480a0e1c2fc8ebc60fbb9eb8e442585f2b
 
 — the tether: link = sha256(index|slug|seal|prev). the chain head commits to the whole corpus.
